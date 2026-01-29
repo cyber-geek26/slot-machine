@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Enhanced Slot Machine 🎰</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #222;
+            color: white;
+        }
+
+        .slot {
+            display: flex;
+            justify-content: center;
+            margin: 20px;
+            font-size: 60px;
+        }
+
+        .slot div {
+            background: black;
+            border: 3px solid gold;
+            width: 80px;
+            margin: 5px;
+            padding: 10px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .flash {
+            animation: flash 0.5s alternate 5;
+        }
+
+        @keyframes flash {
+            from { border-color: gold; background: black; }
+            to { border-color: yellow; background: orange; }
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px 20px;
+            cursor: pointer;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🎰 Slot Machine</h1>
+
+<div class="slot">
+    <div id="r1">❔</div>
+    <div id="r2">❔</div>
+    <div id="r3">❔</div>
+</div>
+
+<p>Credits: <span id="credits">100</span></p>
+<p>Jackpot: <span id="jackpot">500</span></p>
+
+<button id="spinBtn">SPIN (10 credits)</button>
+<button onclick="resetCredits()">Reset Credits</button>
+<button onclick="resetJackpot()">Reset Jackpot</button>
+
+<p id="result"></p>
+
+<audio id="spinSound" src="https://freesound.org/data/previews/269/269940_5121236-lq.mp3"></audio>
+<audio id="winSound" src="https://freesound.org/data/previews/331/331912_3248244-lq.mp3"></audio>
+<audio id="jackpotSound" src="https://freesound.org/data/previews/146/146725_2398400-lq.mp3"></audio>
+
+<script>
+let credits = 100;
+let jackpot = 500;
+const spinCost = 10;
+const symbols = ['🍒','🍋','🔔','⭐','7️⃣'];
+const spinDuration = 2000;
+
+const rEls = [document.getElementById("r1"), document.getElementById("r2"), document.getElementById("r3")];
+
+const spinSound = document.getElementById("spinSound");
+const winSound = document.getElementById("winSound");
+const jackpotSound = document.getElementById("jackpotSound");
+
+document.getElementById("spinBtn").addEventListener("click", spin);
+
+function spin() {
+    if (credits < spinCost) {
+        document.getElementById("result").innerText = "Not enough credits 😢";
+        return;
+    }
+
+    credits -= spinCost;
+    jackpot += 2;
+    document.getElementById("credits").innerText = credits;
+    document.getElementById("jackpot").innerText = jackpot;
+    document.getElementById("result").innerText = "Spinning...";
+
+    spinSound.currentTime = 0;
+    spinSound.play();
+
+    // Staggered reels
+    const finalSymbols = [
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)]
+    ];
+
+    rEls.forEach((r, i) => {
+        let interval = setInterval(() => {
+            r.innerText = symbols[Math.floor(Math.random()*symbols.length)];
+        }, 100);
+
+        setTimeout(() => {
+            clearInterval(interval);
+            r.innerText = finalSymbols[i];
+            r.style.transform = "scale(1.2)";
+            setTimeout(() => r.style.transform = "scale(1)", 200);
+
+            // If last reel, calculate win
+            if (i === rEls.length -1) {
+                calculateWin(finalSymbols);
+            }
+        }, spinDuration + i*500); // stagger 0.5s each
+    });
+}
+
+function calculateWin(finalSymbols) {
+    let win = 0;
+    if (finalSymbols[0] === finalSymbols[1] && finalSymbols[1] === finalSymbols[2]) {
+        if (finalSymbols[0] === '7️⃣') {
+            win = jackpot;
+            jackpot = 500; // reset jackpot
+            jackpotSound.currentTime = 0;
+            jackpotSound.play();
+            rEls.forEach(r => r.classList.add("flash"));
+            setTimeout(()=> rEls.forEach(r => r.classList.remove("flash")), 2500);
+        } else {
+            win = 20;
+            winSound.currentTime = 0;
+            winSound.play();
+        }
+    }
+
+    credits += win;
+    document.getElementById("credits").innerText = credits;
+    document.getElementById("jackpot").innerText = jackpot;
+    document.getElementById("result").innerText =
+        win > 0 ? `🎉 You won ${win} credits!` : "No win 😢";
+}
+
+// Reset buttons
+function resetCredits() {
+    credits = 100;
+    document.getElementById("credits").innerText = credits;
+}
+
+function resetJackpot() {
+    jackpot = 500;
+    document.getElementById("jackpot").innerText = jackpot;
+}
+</script>
+
+</body>
+</html>
